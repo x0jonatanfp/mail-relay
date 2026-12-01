@@ -89,6 +89,7 @@ Luego configura las variables de entorno:
 | `TELEGRAM_BOT_TOKEN` | Token de tu bot de Telegram |
 | `TELEGRAM_CHAT_ID` | ID del chat o grupo para notificaciones |
 | `DATABASE_URL` | Cadena de conexión PostgreSQL (`postgresql://user:pass@host:5432/mailrelay`) |
+| `SELF_TEST_SECRET` | Secreto que exige `/api/selftest`; vacío desactiva el endpoint |
 
 > **Nota:** `clients.yaml` y `.env` están en `.gitignore` para evitar commits accidentales de datos sensibles.
 
@@ -126,6 +127,7 @@ pnpm serve
 |---|---|---|
 | `GET` | `/api/health` | Health check del servicio |
 | `POST` | `/api/send` | Enviar un formulario de contacto |
+| `GET` | `/api/selftest` | Comprueba PostgreSQL y el SMTP de cada cliente sin enviar correo (`?secret=…`, opcional `&client=<id>`) |
 
 ### Envío de un formulario
 
@@ -249,6 +251,11 @@ Build, sincronizado del código y reinicio en un paso:
 ```bash
 make deploy
 ```
+
+`make deploy` ejecuta antes `make release`, que usa `commit-and-tag-version` para
+subir la versión según los commits desde la última etiqueta (`!` major, `feat`
+minor, `fix` patch), actualizar `CHANGELOG.md`, commitear `chore(release)` y
+etiquetar. Si no hay commits `feat`, `fix` ni `!`, no cambia nada.
 
 Instalación manual, si prefieres no usar el Makefile:
 
