@@ -18,9 +18,6 @@ export interface ServiceStatus {
   errorsToday: number
 }
 
-/**
- * Guarda un registro de envío en PostgreSQL.
- */
 export async function recordSent(entry: SentEntry): Promise<void> {
   await query(
     `INSERT INTO sent_emails (client_id, client_name, to_email, subject, status, error_msg)
@@ -29,16 +26,10 @@ export async function recordSent(entry: SentEntry): Promise<void> {
   )
 }
 
-/**
- * Comprueba que PostgreSQL responde (usado por el self-test).
- */
 export async function pingDatabase(): Promise<void> {
   await query('SELECT 1')
 }
 
-/**
- * Obtiene estadísticas para el mensaje de status.
- */
 export async function getServiceStatus(clientCount: number): Promise<ServiceStatus> {
   const today = await query<{ count: string }>(
     "SELECT COUNT(*)::text AS count FROM sent_emails WHERE date >= CURRENT_DATE AND status = 'success'",

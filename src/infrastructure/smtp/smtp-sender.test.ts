@@ -16,7 +16,6 @@ const client = {
 
 describe('SmtpSender', () => {
   it('envía siempre al destinatario configurado del cliente', async () => {
-    // Un `to` colado en los datos (cliente antiguo o petición manipulada) no debe cambiar el destino.
     const data = { client_id: 'acme', to: 'victima@example.com', from_name: 'A', from_email: 'a@example.com', subject: 's', message: 'm' }
 
     const result = await new SmtpSender().send(data as never, client)

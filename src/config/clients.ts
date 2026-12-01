@@ -31,7 +31,6 @@ export function loadClients(): LoadedClients {
   const map = new Map<string, ClientConfig>()
   for (const client of parsed.clients) {
     map.set(client.id, client)
-    // También indexar por dominio
     for (const domain of client.domains) {
       map.set(domain, client)
     }

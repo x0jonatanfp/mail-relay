@@ -1,14 +1,3 @@
-# =============================================================================
-# clients.example.yaml — Template de configuración multi-cliente
-# =============================================================================
-# Copia este archivo como clients.yaml y rellena tus datos reales.
-# clients.yaml está en .gitignore, no se sube al repositorio.
-#
-# Uso:
-#   cp clients.example.yaml clients.yaml
-#   # editar clients.yaml con credenciales reales
-# =============================================================================
-
 clients:
   - id: mi-cliente
     name: Mi Cliente

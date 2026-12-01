@@ -3,7 +3,6 @@ import { logger } from '../logging/Logger.js'
 
 const GATEWAY_URL = process.env.TG_GATEWAY_URL || 'http://localhost:4000'
 
-/** Resultado de la comprobación SMTP de un cliente (para el self-test). */
 export interface SelfTestClientResult {
   client: string
   name: string
@@ -12,7 +11,6 @@ export interface SelfTestClientResult {
   error?: string
 }
 
-/** Resumen completo del self-test (BD + clientes). */
 export interface SelfTestSummary {
   dbOk: boolean
   dbError?: string
@@ -79,14 +77,12 @@ export class TelegramSender {
     const allOk = summary.dbOk && summary.clients.length > 0 && summary.clients.every((c) => c.ok)
     const parts: string[] = [`${allOk ? '🟢' : '🔴'} <b>Self-test mail-relay</b>`]
 
-    // PostgreSQL
     if (summary.dbOk) {
       parts.push('BD OK')
     } else {
       parts.push(`BD KO${summary.dbError ? ` (${oneLine(summary.dbError)})` : ''}`)
     }
 
-    // Clientes (un segmento por cliente, en una sola línea)
     if (summary.clients.length === 0) {
       parts.push('ningún cliente comprobado')
     } else {
@@ -101,7 +97,6 @@ export class TelegramSender {
   }
 }
 
-/** Normaliza un error a una sola línea (HTML-escapeada y truncada) para Telegram. */
 function oneLine(str: string): string {
   return escapeHtml(str).replace(/\s+/g, ' ').trim().slice(0, 100)
 }

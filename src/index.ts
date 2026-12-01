@@ -10,23 +10,12 @@ import { logger } from './infrastructure/logging/Logger.js'
 const SERVICE_STATUS_INTERVAL_HOURS = 2
 
 function main() {
-  // 1. Cargar clientes
   const { map: clients, count: clientCount } = loadClients()
-
-  // 2. Adaptador SMTP
   const smtpSender = new SmtpSender()
-
-  // 3. Servicio de aplicación
   const mailRelay = new MailRelayService(smtpSender)
-
-  // 4. Telegram
   const telegram = new TelegramSender()
-
-  // 5. Servidor HTTP
   const app = createServer(mailRelay, clients, clientCount, telegram)
   startServer(app)
-
-  // 6. Service status periódico (fire-and-forget)
   startServiceStatus(telegram, clientCount, mailRelay)
 
   logger.info(`[mail-relay] 🚀 Listo en ${env.BIND}:${env.PORT}`)
@@ -48,7 +37,6 @@ function startServiceStatus(telegram: TelegramSender, clientCount: number, mailR
     }
   }
 
-  // Primer envío a los 10 segundos de arrancar (para dar tiempo a que todo esté listo)
   setTimeout(() => {
     sendStatus()
     setInterval(sendStatus, intervalMs)

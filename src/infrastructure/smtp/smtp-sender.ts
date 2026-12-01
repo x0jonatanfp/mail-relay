@@ -8,7 +8,6 @@ import type { ClientConfig } from '../../domain/entities/client-config.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-/** Adaptador: envía emails via SMTP con Nodemailer (configurado por cliente) */
 export class SmtpSender implements MailSender {
   async send(data: FormData, client: ClientConfig): Promise<FormResult> {
     const transporter = nodemailer.createTransport({
@@ -50,10 +49,6 @@ export class SmtpSender implements MailSender {
     }
   }
 
-  /**
-   * Comprueba que el SMTP del cliente conecta (TLS/SNI) y autentica, sin enviar nada.
-   * `transporter.verify()` hace connect + EHLO + AUTH y cierra la conexión.
-   */
   async verify(client: ClientConfig): Promise<SmtpVerifyResult> {
     const transporter = nodemailer.createTransport({
       host: client.smtp.host,
@@ -63,7 +58,6 @@ export class SmtpSender implements MailSender {
         user: client.smtp.user,
         pass: client.smtp.pass,
       },
-      // Evitar que el chequeo se quede colgado si el host no responde
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 15_000,
@@ -81,7 +75,6 @@ export class SmtpSender implements MailSender {
   }
 
   private renderTemplate(client: ClientConfig, data: FormData): string {
-    // Buscar template personalizado o usar default
     const templateName = client.template || 'default'
     const tplPath = resolve(__dirname, `../../../templates/${templateName}.html`)
     const defaultPath = resolve(__dirname, '../../../templates/default.html')
@@ -91,13 +84,11 @@ export class SmtpSender implements MailSender {
       : null
 
     if (!tplFile) {
-      // Sin template, generar HTML inline básico
       return this.buildHtmlFallback(client, data)
     }
 
     let html = readFileSync(tplFile, 'utf-8')
 
-    // Reemplazar variables
     html = html
       .replace(/{{client_name}}/g, client.name)
       .replace(/{{client_email}}/g, client.from.email)

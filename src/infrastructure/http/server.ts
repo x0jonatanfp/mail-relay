@@ -19,7 +19,6 @@ export function createServer(
   app.use(express.json())
   app.use(express.urlencoded({ extended: true }))
 
-  // Health check
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
@@ -28,12 +27,10 @@ export function createServer(
     })
   })
 
-  // Envío de formularios
   app.post('/api/send', async (req, res) => {
     try {
       const body = req.body as Record<string, string>
 
-      // Campos obligatorios
       const missing: string[] = []
       if (!body.client_id) missing.push('client_id')
       if (!body.from_name) missing.push('from_name')
@@ -48,7 +45,6 @@ export function createServer(
         return
       }
 
-      // Buscar cliente por ID
       const client = findClient(clients, body.client_id!)
       if (!client) {
         res.status(404).json({
@@ -58,8 +54,6 @@ export function createServer(
         return
       }
 
-      // Construir formData. El destinatario sale siempre de clients.yaml: el endpoint es
-      // público y aceptar `to` del formulario convertía el relé en un relé abierto.
       const standard = new Set([
         'client_id', 'to', 'from_name', 'from_email',
         'phone', 'subject', 'message',
@@ -79,10 +73,8 @@ export function createServer(
         extra: Object.keys(extra).length > 0 ? extra : undefined,
       }
 
-      // Enviar por SMTP + registrar en BD
       const result = await mailRelay.send(formData, client)
 
-      // Notificar a Telegram (fire-and-forget)
       getServiceStatus(clientCount).then(async (status) => {
         if (result.success) {
           await telegram.sendFormNotification(client.name, status.todayCount, status.errorsToday)
@@ -108,8 +100,6 @@ export function createServer(
     }
   })
 
-  // Self-test periódico: comprueba BD + SMTP de cada cliente SIN enviar correos.
-  // Uso: GET /api/selftest?secret=...  (opcional: &client=gmcshocks para uno solo)
   app.get('/api/selftest', async (req, res) => {
     const started = Date.now()
     try {
@@ -123,7 +113,6 @@ export function createServer(
         return
       }
 
-      // 1) PostgreSQL responde
       let dbOk = false
       let dbError: string | undefined
       try {
@@ -133,11 +122,10 @@ export function createServer(
         dbError = error instanceof Error ? error.message : String(error)
       }
 
-      // 2) Clientes a comprobar: todos por defecto, o uno concreto con ?client=
       const only = typeof req.query.client === 'string' ? req.query.client.trim() : ''
       const ids = only
         ? (clients.has(only) ? [only] : [])
-        : [...clients.keys()].filter((k) => !k.includes('.')) // claves sin dominio = ids de cliente
+        : [...clients.keys()].filter((k) => !k.includes('.'))
 
       const results: SelfTestClientResult[] = []
       for (const id of ids) {
@@ -155,7 +143,6 @@ export function createServer(
 
       const okAll = dbOk && results.length > 0 && results.every((r) => r.ok)
 
-      // 3) Aviso por Telegram (fire-and-forget)
       telegram.sendSelfTestResult({
         dbOk,
         dbError,
