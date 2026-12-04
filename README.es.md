@@ -22,7 +22,7 @@
 - **Configuración YAML** — Añade un nuevo cliente copiando un bloque
 - **SMTP seguro** — Soporta SSL/TLS (puerto 465) y STARTTLS (puerto 587)
 - **Persistencia PostgreSQL** — Cada envío queda registrado con fecha, cliente, estado y detalles del error
-- **Notificaciones Telegram** — Alertas detalladas al recibir un formulario, reportes de error en fallos, y estado del servicio cada 2 horas
+- **Notificaciones Telegram o Discord** — Alertas detalladas al recibir un formulario, reportes de error en fallos y estado del servicio cada 2 horas, por el transporte que elija `NOTIFY_TRANSPORT`
 - **Plantillas HTML personalizadas** — Templates de email por cliente con inyección de variables
 - **Listo para producción** — Incluye una plantilla de unidad systemd y los objetivos `make` para instalarla y desplegar
 
@@ -87,7 +87,10 @@ Luego configura las variables de entorno:
 | `PORT` | Puerto del servidor (por defecto: 4001) |
 | `BIND` | Dirección de escucha (`127.0.0.1` o `0.0.0.0`) |
 | `TELEGRAM_BOT_TOKEN` | Token de tu bot de Telegram |
-| `TELEGRAM_CHAT_ID` | ID del chat o grupo para notificaciones |
+| `TELEGRAM_CHAT_ID` | ID del chat o grupo para las notificaciones de Telegram |
+| `NOTIFY_TRANSPORT` | Transporte de notificaciones: `telegram` (por defecto) o `discord` |
+| `DISCORD_GATEWAY_URL` | URL base de discord-gateway (por defecto: `http://127.0.0.1:4006`) |
+| `DISCORD_CHANNEL` | Canal lógico de Discord para las notificaciones (por defecto: `general`) |
 | `DATABASE_URL` | Cadena de conexión PostgreSQL (`postgresql://user:pass@host:5432/mailrelay`) |
 | `SELF_TEST_SECRET` | Secreto que exige `/api/selftest`; vacío desactiva el endpoint |
 
@@ -171,7 +174,14 @@ La dirección `http://localhost:4001` de los ejemplos de `curl` sirve para proba
 
 ---
 
-## Notificaciones Telegram
+## Notificaciones
+
+`NOTIFY_TRANSPORT` elige el transporte: `telegram` (el valor por defecto) o `discord`. Los avisos son los mismos en ambos casos; solo cambian el gateway y el marcado. Cualquier otro valor cae a Telegram.
+
+- `telegram` envía por tg-gateway (`TG_GATEWAY_URL`, `http://localhost:4000` por defecto) al chat `TELEGRAM_CHAT_ID`, en HTML.
+- `discord` envía por discord-gateway (`DISCORD_GATEWAY_URL`) al canal lógico `DISCORD_CHANNEL` (`general` por defecto), en Markdown de Discord. Los nombres de cliente, errores y hosts se escapan para que no rompan el formato.
+
+Los dos gateways escuchan solo en loopback y se instalan aparte de este servicio. Si el gateway rechaza el mensaje o está caído, mail-relay lo anota como aviso y el envío del correo no se ve afectado.
 
 **Formulario recibido:**
 
@@ -203,6 +213,14 @@ La dirección `http://localhost:4001` de los ejemplos de `curl` sirve para proba
 📈 Total acum.:  340
 ⏱  Último envío: hace 2 min
 ━━━━━━━━━━━━━━━━━━
+```
+
+Los mismos avisos con `NOTIFY_TRANSPORT=discord`:
+
+```
+📬 **Mi Cliente** · formulario recibido · 8 hoy
+❌ **Mi Cliente** · no se pudo enviar el correo · smtp.micliente.com:587
+📊 **mail-relay** · 3 clientes · 8 hoy · 340 en total
 ```
 
 ---
@@ -286,6 +304,7 @@ mail-relay/
 │   │   ├── http/               # Servidor Express
 │   │   ├── smtp/               # Adaptador Nodemailer
 │   │   ├── telegram/           # Notificaciones Telegram
+│   │   ├── discord/            # Notificaciones Discord
 │   │   └── persistence/        # Relay-store PostgreSQL
 │   └── index.ts                # Punto de entrada
 ├── templates/                  # Plantillas HTML de email
@@ -307,5 +326,5 @@ mail-relay/
 | Email | Nodemailer |
 | Base de datos | PostgreSQL |
 | Configuración | js-yaml + dotenv |
-| Notificaciones | Telegram Bot API |
+| Notificaciones | Telegram Bot API o Discord (discord-gateway) |
 | Sistema de inicio | systemd |
