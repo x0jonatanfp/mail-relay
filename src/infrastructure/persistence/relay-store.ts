@@ -1,4 +1,5 @@
 import { query } from '../../config/database.js'
+import type { ServiceStatus } from '../../domain/entities/service-status.js'
 
 export interface SentEntry {
   clientId: string
@@ -7,15 +8,6 @@ export interface SentEntry {
   subject: string
   status: 'success' | 'error'
   errorMsg?: string
-}
-
-export interface ServiceStatus {
-  clientCount: number
-  todayCount: number
-  totalSent: number
-  lastSentDate: string | null
-  lastSentAgo: string
-  errorsToday: number
 }
 
 export async function recordSent(entry: SentEntry): Promise<void> {

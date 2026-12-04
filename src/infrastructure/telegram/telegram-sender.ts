@@ -1,24 +1,10 @@
-import type { ServiceStatus } from '../persistence/relay-store.js'
+import type { ServiceStatus } from '../../domain/entities/service-status.js'
+import type { Notifier, SelfTestSummary } from '../../domain/ports/notifier.js'
 import { logger } from '../logging/Logger.js'
 
 const GATEWAY_URL = process.env.TG_GATEWAY_URL || 'http://localhost:4000'
 
-export interface SelfTestClientResult {
-  client: string
-  name: string
-  smtp: string
-  ok: boolean
-  error?: string
-}
-
-export interface SelfTestSummary {
-  dbOk: boolean
-  dbError?: string
-  clients: SelfTestClientResult[]
-  durationMs: number
-}
-
-export class TelegramSender {
+export class TelegramSender implements Notifier {
   private chatId: string
 
   constructor() {

@@ -1,0 +1,150 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+process.env.LOG_FILE = join(mkdtempSync(join(tmpdir(), 'mail-relay-discord-')), 'mail-relay.log')
+
+const { DiscordSender } = await import('./discord-sender.js')
+const { logger } = await import('../logging/Logger.js')
+
+const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ ok: true }), { status: 200 }))
+
+const status = {
+  clientCount: 3,
+  todayCount: 8,
+  totalSent: 340,
+  lastSentDate: '2026-12-04 12:28:00',
+  lastSentAgo: 'hace 2 min',
+  errorsToday: 0,
+}
+
+beforeEach(() => {
+  fetchMock.mockClear()
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubEnv('DISCORD_GATEWAY_URL', '')
+  vi.stubEnv('DISCORD_CHANNEL', '')
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
+function sentBodies(): Array<{ channel: string; content: string }> {
+  return fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
+}
+
+describe('DiscordSender', () => {
+  it('manda el aviso de formulario al canal general de discord-gateway', async () => {
+    await new DiscordSender().sendFormNotification('Acme', 8, 0)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:4006/api/send')
+    expect(init?.method).toBe('POST')
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(sentBodies()).toEqual([{
+      channel: 'general',
+      content: '📬 **Acme** · formulario recibido · 8 hoy',
+    }])
+  })
+
+  it('incluye los errores del día en singular y plural', async () => {
+    await new DiscordSender().sendFormNotification('Acme', 8, 1)
+    await new DiscordSender().sendFormNotification('Acme', 8, 2)
+
+    expect(sentBodies().map((b) => b.content)).toEqual([
+      '📬 **Acme** · formulario recibido · 8 hoy · 1 error hoy',
+      '📬 **Acme** · formulario recibido · 8 hoy · 2 errores hoy',
+    ])
+  })
+
+  it('escapa los caracteres de Markdown del nombre del cliente', async () => {
+    await new DiscordSender().sendFormNotification('Pepe_*Star~`|', 1, 0)
+
+    expect(sentBodies()[0].content).toBe('📬 **Pepe\\_\\*Star\\~\\`\\|** · formulario recibido · 1 hoy')
+  })
+
+  it('escapa la cita al inicio de línea en un error de varias líneas', async () => {
+    await new DiscordSender().sendSelfTestResult({
+      dbOk: true,
+      clients: [{ client: 'acme', name: 'Acme', smtp: 'smtp.acme.test:465', ok: false, error: '> denied\nrefused' }],
+      durationMs: 3,
+    })
+
+    expect(sentBodies()[0].content).toBe(
+      '🔴 **Self-test mail-relay** · BD OK · Acme KO · smtp.acme.test:465 (\\> denied refused)',
+    )
+  })
+
+  it('manda el aviso de error con host y puerto', async () => {
+    await new DiscordSender().sendErrorNotification('Acme', 'Connection refused', 'smtp.acme.test', 587)
+
+    expect(sentBodies()[0].content).toBe('❌ **Acme** · no se pudo enviar el correo · smtp.acme.test:587')
+  })
+
+  it('manda el estado del servicio', async () => {
+    await new DiscordSender().sendServiceStatus(status)
+
+    expect(sentBodies()[0].content).toBe('📊 **mail-relay** · 3 clientes · 8 hoy · 340 en total')
+  })
+
+  it('resume el self-test correcto', async () => {
+    await new DiscordSender().sendSelfTestResult({
+      dbOk: true,
+      clients: [{ client: 'acme', name: 'Acme', smtp: 'smtp.acme.test:465', ok: true }],
+      durationMs: 12,
+    })
+
+    expect(sentBodies()[0].content).toBe('🟢 **Self-test mail-relay** · BD OK · Acme OK')
+  })
+
+  it('resume el self-test con fallos en una sola línea', async () => {
+    await new DiscordSender().sendSelfTestResult({
+      dbOk: false,
+      dbError: 'timeout\n  de conexión',
+      clients: [{ client: 'acme', name: 'Acme', smtp: 'smtp.acme.test:465', ok: false, error: 'getaddrinfo\nENOTFOUND' }],
+      durationMs: 12,
+    })
+
+    expect(sentBodies()[0].content).toBe(
+      '🔴 **Self-test mail-relay** · BD KO (timeout de conexión) · Acme KO · smtp.acme.test:465 (getaddrinfo ENOTFOUND)',
+    )
+  })
+
+  it('avisa cuando no hay clientes comprobados', async () => {
+    await new DiscordSender().sendSelfTestResult({ dbOk: true, clients: [], durationMs: 1 })
+
+    expect(sentBodies()[0].content).toBe('🔴 **Self-test mail-relay** · BD OK · ningún cliente comprobado')
+  })
+
+  it('usa DISCORD_CHANNEL y DISCORD_GATEWAY_URL cuando están definidas', async () => {
+    vi.stubEnv('DISCORD_CHANNEL', 'avisos')
+    vi.stubEnv('DISCORD_GATEWAY_URL', 'http://127.0.0.1:4999')
+
+    await new DiscordSender().sendServiceStatus(status)
+
+    const [url] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:4999/api/send')
+    expect(sentBodies()[0].channel).toBe('avisos')
+  })
+
+  it('loguea un 502 del gateway sin lanzar', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    fetchMock.mockImplementationOnce(async () => new Response('rechazado', { status: 502 }))
+
+    await expect(new DiscordSender().sendFormNotification('Acme', 1, 0)).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledWith('[discord] Gateway error', { status: 502, body: 'rechazado' })
+  })
+
+  it('loguea un gateway caído sin lanzar', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => logger)
+    fetchMock.mockImplementationOnce(async () => {
+      throw new TypeError('fetch failed')
+    })
+
+    await expect(new DiscordSender().sendServiceStatus(status)).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledWith('[discord] Error de conexión con gateway', { error: 'fetch failed' })
+  })
+})

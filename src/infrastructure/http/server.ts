@@ -5,14 +5,14 @@ import type { ClientConfig } from '../../domain/entities/client-config.js'
 import { env } from '../../config/env.js'
 import { findClient } from '../../config/clients.js'
 import { getServiceStatus, pingDatabase } from '../persistence/relay-store.js'
-import type { TelegramSender, SelfTestClientResult } from '../telegram/telegram-sender.js'
+import type { Notifier, SelfTestClientResult } from '../../domain/ports/notifier.js'
 import { logger } from '../logging/Logger.js'
 
 export function createServer(
   mailRelay: MailRelayService,
   clients: Map<string, ClientConfig>,
   clientCount: number,
-  telegram: TelegramSender,
+  notifier: Notifier,
 ): express.Express {
   const app = express()
 
@@ -77,9 +77,9 @@ export function createServer(
 
       getServiceStatus(clientCount).then(async (status) => {
         if (result.success) {
-          await telegram.sendFormNotification(client.name, status.todayCount, status.errorsToday)
+          await notifier.sendFormNotification(client.name, status.todayCount, status.errorsToday)
         } else {
-          await telegram.sendErrorNotification(client.name, result.error || 'Error desconocido', client.smtp.host, client.smtp.port)
+          await notifier.sendErrorNotification(client.name, result.error || 'Error desconocido', client.smtp.host, client.smtp.port)
         }
       }).catch(() => {})
 
@@ -143,7 +143,7 @@ export function createServer(
 
       const okAll = dbOk && results.length > 0 && results.every((r) => r.ok)
 
-      telegram.sendSelfTestResult({
+      notifier.sendSelfTestResult({
         dbOk,
         dbError,
         clients: results,

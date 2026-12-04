@@ -1,0 +1,87 @@
+import type { ServiceStatus } from '../../domain/entities/service-status.js'
+import type { Notifier, SelfTestSummary } from '../../domain/ports/notifier.js'
+import { logger } from '../logging/Logger.js'
+
+const DEFAULT_GATEWAY_URL = 'http://127.0.0.1:4006'
+const DEFAULT_CHANNEL = 'general'
+
+export class DiscordSender implements Notifier {
+  private gatewayUrl: string
+  private channel: string
+
+  constructor() {
+    this.gatewayUrl = process.env.DISCORD_GATEWAY_URL || DEFAULT_GATEWAY_URL
+    this.channel = process.env.DISCORD_CHANNEL || DEFAULT_CHANNEL
+  }
+
+  private async send(content: string): Promise<void> {
+    try {
+      const res = await fetch(`${this.gatewayUrl}/api/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel: this.channel,
+          content,
+        }),
+      })
+
+      if (!res.ok) {
+        const body = await res.text()
+        logger.warn('[discord] Gateway error', { status: res.status, body })
+      }
+    } catch (err) {
+      logger.warn('[discord] Error de conexión con gateway', {
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+
+  async sendFormNotification(clientName: string, todayCount: number, errorsToday: number): Promise<void> {
+    const errors = errorsToday > 0 ? ` · ${errorsToday} ${errorsToday === 1 ? 'error' : 'errores'} hoy` : ''
+    const content = `📬 **${escapeMarkdown(clientName)}** · formulario recibido · ${todayCount} hoy${errors}`
+    await this.send(content)
+  }
+
+  async sendErrorNotification(clientName: string, error: string, host: string, port: number): Promise<void> {
+    const content = `❌ **${escapeMarkdown(clientName)}** · no se pudo enviar el correo · ${escapeMarkdown(host)}:${port}`
+    await this.send(content)
+  }
+
+  async sendServiceStatus(status: ServiceStatus): Promise<void> {
+    const content = `📊 **mail-relay** · ${status.clientCount} clientes · ${status.todayCount} hoy · ${status.totalSent} en total`
+    await this.send(content)
+  }
+
+  async sendSelfTestResult(summary: SelfTestSummary): Promise<void> {
+    const allOk = summary.dbOk && summary.clients.length > 0 && summary.clients.every((c) => c.ok)
+    const parts: string[] = [`${allOk ? '🟢' : '🔴'} **Self-test mail-relay**`]
+
+    if (summary.dbOk) {
+      parts.push('BD OK')
+    } else {
+      parts.push(`BD KO${summary.dbError ? ` (${oneLine(summary.dbError)})` : ''}`)
+    }
+
+    if (summary.clients.length === 0) {
+      parts.push('ningún cliente comprobado')
+    } else {
+      for (const c of summary.clients) {
+        parts.push(c.ok
+          ? `${escapeMarkdown(c.name)} OK`
+          : `${escapeMarkdown(c.name)} KO · ${escapeMarkdown(c.smtp)}${c.error ? ` (${oneLine(c.error)})` : ''}`)
+      }
+    }
+
+    await this.send(parts.join(' · '))
+  }
+}
+
+function oneLine(str: string): string {
+  return escapeMarkdown(str).replace(/\s+/g, ' ').trim().slice(0, 100)
+}
+
+function escapeMarkdown(str: string): string {
+  return str
+    .replace(/([\\*_~`|])/g, '\\$1')
+    .replace(/^>/gm, '\\>')
+}
