@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.7.0](https://github.com/x0jonatanfp/mail-relay/compare/v1.6.0...v1.7.0) (2026-12-04)
+
+### Features
+
+* los avisos pueden salir por Discord ([4165a58](https://github.com/x0jonatanfp/mail-relay/commit/4165a58ee78ba37606ff48e1710cb4fd7ffb7a11))
+
 ## [1.6.0](https://github.com/x0jonatanfp/mail-relay/compare/v1.5.1...v1.6.0) (2026-12-01)
 
 ### Features
