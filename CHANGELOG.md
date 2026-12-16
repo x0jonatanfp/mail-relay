@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.8.0](https://github.com/x0jonatanfp/mail-relay/compare/v1.7.0...v1.8.0) (2026-12-16)
+
+### Features
+
+* **discord:** publica los errores y el autotest como tarjetas ([3a6f266](https://github.com/x0jonatanfp/mail-relay/commit/3a6f266ceb18be9125aa925e6dfb235d1ee5e95b))
+
 ## [1.7.0](https://github.com/x0jonatanfp/mail-relay/compare/v1.6.0...v1.7.0) (2026-12-04)
 
 ### Features
