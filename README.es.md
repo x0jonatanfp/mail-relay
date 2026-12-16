@@ -219,8 +219,14 @@ Los mismos avisos con `NOTIFY_TRANSPORT=discord`:
 
 ```
 📬 **Mi Cliente** · formulario recibido · 8 hoy
-❌ **Mi Cliente** · no se pudo enviar el correo · smtp.micliente.com:587
 📊 **mail-relay** · 3 clientes · 8 hoy · 340 en total
+```
+
+Los errores y el autotest se publican como tarjetas (rojo o verde):
+
+```
+❌ My Client · no se pudo enviar el correo
+smtp.myclient.com:587
 ```
 
 ---

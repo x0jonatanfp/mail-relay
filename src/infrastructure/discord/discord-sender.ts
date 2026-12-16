@@ -4,6 +4,12 @@ import { logger } from '../logging/Logger.js'
 
 const DEFAULT_GATEWAY_URL = 'http://127.0.0.1:4006'
 const DEFAULT_CHANNEL = 'general'
+const RED = 15548997
+const GREEN = 5763719
+
+type Message =
+  | { content: string }
+  | { embeds: Array<{ title: string; description: string; color: number }> }
 
 export class DiscordSender implements Notifier {
   private gatewayUrl: string
@@ -14,14 +20,14 @@ export class DiscordSender implements Notifier {
     this.channel = process.env.DISCORD_CHANNEL || DEFAULT_CHANNEL
   }
 
-  private async send(content: string): Promise<void> {
+  private async send(message: Message): Promise<void> {
     try {
       const res = await fetch(`${this.gatewayUrl}/api/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           channel: this.channel,
-          content,
+          ...message,
         }),
       })
 
@@ -39,22 +45,25 @@ export class DiscordSender implements Notifier {
   async sendFormNotification(clientName: string, todayCount: number, errorsToday: number): Promise<void> {
     const errors = errorsToday > 0 ? ` · ${errorsToday} ${errorsToday === 1 ? 'error' : 'errores'} hoy` : ''
     const content = `📬 **${escapeMarkdown(clientName)}** · formulario recibido · ${todayCount} hoy${errors}`
-    await this.send(content)
+    await this.send({ content })
   }
 
   async sendErrorNotification(clientName: string, error: string, host: string, port: number): Promise<void> {
-    const content = `❌ **${escapeMarkdown(clientName)}** · no se pudo enviar el correo · ${escapeMarkdown(host)}:${port}`
-    await this.send(content)
+    await this.send(card(
+      `❌ ${escapeMarkdown(clientName)} · no se pudo enviar el correo`,
+      `${escapeMarkdown(host)}:${port}`,
+      RED,
+    ))
   }
 
   async sendServiceStatus(status: ServiceStatus): Promise<void> {
     const content = `📊 **mail-relay** · ${status.clientCount} clientes · ${status.todayCount} hoy · ${status.totalSent} en total`
-    await this.send(content)
+    await this.send({ content })
   }
 
   async sendSelfTestResult(summary: SelfTestSummary): Promise<void> {
     const allOk = summary.dbOk && summary.clients.length > 0 && summary.clients.every((c) => c.ok)
-    const parts: string[] = [`${allOk ? '🟢' : '🔴'} **Self-test mail-relay**`]
+    const parts: string[] = []
 
     if (summary.dbOk) {
       parts.push('BD OK')
@@ -72,8 +81,16 @@ export class DiscordSender implements Notifier {
       }
     }
 
-    await this.send(parts.join(' · '))
+    await this.send(card(
+      `${allOk ? '🟢' : '🔴'} Self-test mail-relay`,
+      parts.join('\n'),
+      allOk ? GREEN : RED,
+    ))
   }
+}
+
+function card(title: string, description: string, color: number): Message {
+  return { embeds: [{ title, description: description.slice(0, 4096), color }] }
 }
 
 function oneLine(str: string): string {
