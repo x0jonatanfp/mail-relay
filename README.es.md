@@ -219,10 +219,9 @@ Los mismos avisos con `NOTIFY_TRANSPORT=discord`:
 
 ```
 📬 **Mi Cliente** · formulario recibido · 8 hoy
-📊 **mail-relay** · 3 clientes · 8 hoy · 340 en total
 ```
 
-Los errores y el autotest se publican como tarjetas (rojo o verde):
+Los errores, el autotest y el estado periódico se publican como tarjetas (rojo, verde o azul):
 
 ```
 ❌ My Client · no se pudo enviar el correo

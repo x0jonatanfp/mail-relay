@@ -89,7 +89,7 @@ describe('DiscordSender', () => {
   it('manda el estado del servicio', async () => {
     await new DiscordSender().sendServiceStatus(status)
 
-    expect(sentBodies()[0].content).toBe('📊 **mail-relay** · 3 clientes · 8 hoy · 340 en total')
+    expect(sentCard()).toEqual({ title: '📊 mail-relay', description: '3 clientes\n8 hoy\n340 en total', color: 5793266 })
   })
 
   it('resume el self-test correcto', async () => {

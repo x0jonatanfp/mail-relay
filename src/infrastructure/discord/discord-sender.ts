@@ -6,6 +6,7 @@ const DEFAULT_GATEWAY_URL = 'http://127.0.0.1:4006'
 const DEFAULT_CHANNEL = 'general'
 const RED = 15548997
 const GREEN = 5763719
+const BLUE = 5793266
 
 type Message =
   | { content: string }
@@ -57,8 +58,11 @@ export class DiscordSender implements Notifier {
   }
 
   async sendServiceStatus(status: ServiceStatus): Promise<void> {
-    const content = `📊 **mail-relay** · ${status.clientCount} clientes · ${status.todayCount} hoy · ${status.totalSent} en total`
-    await this.send({ content })
+    await this.send(card(
+      '📊 mail-relay',
+      `${status.clientCount} clientes\n${status.todayCount} hoy\n${status.totalSent} en total`,
+      BLUE,
+    ))
   }
 
   async sendSelfTestResult(summary: SelfTestSummary): Promise<void> {
