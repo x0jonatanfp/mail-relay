@@ -91,6 +91,7 @@ Luego configura las variables de entorno:
 | `NOTIFY_TRANSPORT` | Transporte de notificaciones: `telegram` (por defecto) o `discord` |
 | `DISCORD_GATEWAY_URL` | URL base de discord-gateway (por defecto: `http://127.0.0.1:4006`) |
 | `DISCORD_CHANNEL` | Canal lógico de Discord para las notificaciones (por defecto: `general`) |
+| `DISCORD_ALERT_ROLE` | Rol que se menciona en formularios recibidos y fallos (por defecto: `alerts`; vacía, no menciona) |
 | `DATABASE_URL` | Cadena de conexión PostgreSQL (`postgresql://user:pass@host:5432/mailrelay`) |
 | `SELF_TEST_SECRET` | Secreto que exige `/api/selftest`; vacío desactiva el endpoint |
 

@@ -4,19 +4,25 @@ import { logger } from '../logging/Logger.js'
 
 const DEFAULT_GATEWAY_URL = 'http://127.0.0.1:4006'
 const DEFAULT_CHANNEL = 'general'
+const DEFAULT_ALERT_ROLE = 'alerts'
 const RED = 15548997
 const GREEN = 5763719
 const BLUE = 5793266
 
-type Message = { embeds: Array<{ title: string; description: string; color: number }> }
+type Message = {
+  embeds: Array<{ title: string; description: string; color: number }>
+  mentionRole?: string
+}
 
 export class DiscordSender implements Notifier {
   private gatewayUrl: string
   private channel: string
+  private alertRole: string
 
   constructor() {
     this.gatewayUrl = process.env.DISCORD_GATEWAY_URL || DEFAULT_GATEWAY_URL
     this.channel = process.env.DISCORD_CHANNEL || DEFAULT_CHANNEL
+    this.alertRole = process.env.DISCORD_ALERT_ROLE ?? DEFAULT_ALERT_ROLE
   }
 
   private async send(message: Message): Promise<void> {
@@ -41,9 +47,13 @@ export class DiscordSender implements Notifier {
     }
   }
 
+  private alert(message: Message): Promise<void> {
+    return this.send(this.alertRole ? { ...message, mentionRole: this.alertRole } : message)
+  }
+
   async sendFormNotification(clientName: string, todayCount: number, errorsToday: number): Promise<void> {
     const errors = errorsToday > 0 ? `\n${errorsToday} ${errorsToday === 1 ? 'error' : 'errores'} hoy` : ''
-    await this.send(card(
+    await this.alert(card(
       `📬 ${escapeMarkdown(clientName)} · formulario recibido`,
       `${todayCount} hoy${errors}`,
       BLUE,
@@ -51,7 +61,7 @@ export class DiscordSender implements Notifier {
   }
 
   async sendErrorNotification(clientName: string, error: string, host: string, port: number): Promise<void> {
-    await this.send(card(
+    await this.alert(card(
       `❌ ${escapeMarkdown(clientName)} · no se pudo enviar el correo`,
       `${escapeMarkdown(host)}:${port}`,
       RED,
@@ -86,11 +96,12 @@ export class DiscordSender implements Notifier {
       }
     }
 
-    await this.send(card(
+    const result = card(
       `${allOk ? '🟢' : '🔴'} Self-test mail-relay`,
       parts.join('\n'),
       allOk ? GREEN : RED,
-    ))
+    )
+    await (allOk ? this.send(result) : this.alert(result))
   }
 }
 

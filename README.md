@@ -91,6 +91,7 @@ Then set your environment variables:
 | `NOTIFY_TRANSPORT` | Notification transport: `telegram` (default) or `discord` |
 | `DISCORD_GATEWAY_URL` | discord-gateway base URL (default: `http://127.0.0.1:4006`) |
 | `DISCORD_CHANNEL` | Logical Discord channel for notifications (default: `general`) |
+| `DISCORD_ALERT_ROLE` | Role mentioned on form submissions and failures (default: `alerts`; empty disables the mention) |
 | `DATABASE_URL` | PostgreSQL connection string (`postgresql://user:pass@host:5432/mailrelay`) |
 | `SELF_TEST_SECRET` | Secret required by `/api/selftest`; empty disables the endpoint |
 

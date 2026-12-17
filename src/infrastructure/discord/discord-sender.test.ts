@@ -51,7 +51,25 @@ describe('DiscordSender', () => {
     expect(sentBodies()).toEqual([{
       channel: 'general',
       embeds: [{ title: '📬 Acme · formulario recibido', description: '8 hoy', color: 5793266 }],
+      mentionRole: 'alerts',
     }])
+  })
+
+  it('menciona el rol en formulario, error y self-test fallido, no en estado ni self-test correcto', async () => {
+    const sender = new DiscordSender()
+    await sender.sendFormNotification('Acme', 1, 0)
+    await sender.sendErrorNotification('Acme', 'x', 'smtp.acme.test', 587)
+    await sender.sendSelfTestResult({ dbOk: false, clients: [], durationMs: 1 })
+    await sender.sendServiceStatus({ clientCount: 1, todayCount: 1, totalSent: 1 } as never)
+    await sender.sendSelfTestResult({ dbOk: true, clients: [{ client: 'acme', name: 'Acme', ok: true, smtp: 'x:1' }], durationMs: 1 })
+    expect(sentBodies().map((b) => (b as { mentionRole?: string }).mentionRole)).toEqual(['alerts', 'alerts', 'alerts', undefined, undefined])
+  })
+
+  it('no menciona si DISCORD_ALERT_ROLE está vacía', async () => {
+    process.env.DISCORD_ALERT_ROLE = ''
+    await new DiscordSender().sendErrorNotification('Acme', 'x', 'smtp.acme.test', 587)
+    delete process.env.DISCORD_ALERT_ROLE
+    expect(sentBodies()[0]).not.toHaveProperty('mentionRole')
   })
 
   it('incluye los errores del día en singular y plural', async () => {
