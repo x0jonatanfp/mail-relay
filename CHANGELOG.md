@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.11.0](https://github.com/x0jonatanfp/mail-relay/compare/v1.10.0...v1.11.0) (2026-12-17)
+
+### Features
+
+* menciona el rol de avisos en formularios y fallos ([ad6113c](https://github.com/x0jonatanfp/mail-relay/commit/ad6113c643252c803f7c2ca63a4bb0f05a5120e4))
+
 ## [1.10.0](https://github.com/x0jonatanfp/mail-relay/compare/v1.9.0...v1.10.0) (2026-12-17)
 
 ### Features
