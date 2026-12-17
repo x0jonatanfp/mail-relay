@@ -8,9 +8,7 @@ const RED = 15548997
 const GREEN = 5763719
 const BLUE = 5793266
 
-type Message =
-  | { content: string }
-  | { embeds: Array<{ title: string; description: string; color: number }> }
+type Message = { embeds: Array<{ title: string; description: string; color: number }> }
 
 export class DiscordSender implements Notifier {
   private gatewayUrl: string
@@ -44,9 +42,12 @@ export class DiscordSender implements Notifier {
   }
 
   async sendFormNotification(clientName: string, todayCount: number, errorsToday: number): Promise<void> {
-    const errors = errorsToday > 0 ? ` · ${errorsToday} ${errorsToday === 1 ? 'error' : 'errores'} hoy` : ''
-    const content = `📬 **${escapeMarkdown(clientName)}** · formulario recibido · ${todayCount} hoy${errors}`
-    await this.send({ content })
+    const errors = errorsToday > 0 ? `\n${errorsToday} ${errorsToday === 1 ? 'error' : 'errores'} hoy` : ''
+    await this.send(card(
+      `📬 ${escapeMarkdown(clientName)} · formulario recibido`,
+      `${todayCount} hoy${errors}`,
+      BLUE,
+    ))
   }
 
   async sendErrorNotification(clientName: string, error: string, host: string, port: number): Promise<void> {

@@ -35,7 +35,7 @@ function sentCard() {
   return sentBodies()[0].embeds?.[0]
 }
 
-function sentBodies(): Array<{ channel: string; content?: string; embeds?: Array<{ title: string; description: string; color: number }> }> {
+function sentBodies(): Array<{ channel: string; embeds?: Array<{ title: string; description: string; color: number }> }> {
   return fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
 }
 
@@ -50,7 +50,7 @@ describe('DiscordSender', () => {
     expect(init?.headers).toEqual({ 'Content-Type': 'application/json' })
     expect(sentBodies()).toEqual([{
       channel: 'general',
-      content: '📬 **Acme** · formulario recibido · 8 hoy',
+      embeds: [{ title: '📬 Acme · formulario recibido', description: '8 hoy', color: 5793266 }],
     }])
   })
 
@@ -58,16 +58,16 @@ describe('DiscordSender', () => {
     await new DiscordSender().sendFormNotification('Acme', 8, 1)
     await new DiscordSender().sendFormNotification('Acme', 8, 2)
 
-    expect(sentBodies().map((b) => b.content)).toEqual([
-      '📬 **Acme** · formulario recibido · 8 hoy · 1 error hoy',
-      '📬 **Acme** · formulario recibido · 8 hoy · 2 errores hoy',
+    expect(sentBodies().map((b) => b.embeds?.[0].description)).toEqual([
+      '8 hoy\n1 error hoy',
+      '8 hoy\n2 errores hoy',
     ])
   })
 
   it('escapa los caracteres de Markdown del nombre del cliente', async () => {
     await new DiscordSender().sendFormNotification('Pepe_*Star~`|', 1, 0)
 
-    expect(sentBodies()[0].content).toBe('📬 **Pepe\\_\\*Star\\~\\`\\|** · formulario recibido · 1 hoy')
+    expect(sentCard()?.title).toBe('📬 Pepe\\_\\*Star\\~\\`\\| · formulario recibido')
   })
 
   it('escapa la cita al inicio de línea en un error de varias líneas', async () => {

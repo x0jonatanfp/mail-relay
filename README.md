@@ -218,7 +218,8 @@ Both gateways listen on loopback only and are installed separately from this ser
 The same alerts with `NOTIFY_TRANSPORT=discord`:
 
 ```
-📬 **My Client** · formulario recibido · 8 hoy
+📬 My Client · formulario recibido
+8 hoy
 ```
 
 Errors, the self-test and the periodic status are posted as embeds (red, green or blue):

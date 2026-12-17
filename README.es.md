@@ -218,7 +218,8 @@ Los dos gateways escuchan solo en loopback y se instalan aparte de este servicio
 Los mismos avisos con `NOTIFY_TRANSPORT=discord`:
 
 ```
-📬 **Mi Cliente** · formulario recibido · 8 hoy
+📬 My Client · formulario recibido
+8 hoy
 ```
 
 Los errores, el autotest y el estado periódico se publican como tarjetas (rojo, verde o azul):
